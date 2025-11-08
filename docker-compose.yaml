@@ -1,8 +1,72 @@
-version: '3'
 
 services:
   application:
     build: ./
     ports:
       - "8080:8080"
+
+  elasticsearch:
+    image: elasticsearch:8.12.0
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.enrollment.enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - ./configs/elasticsearch/config.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - esdata:/usr/share/elasticsearch/data
+    networks:
+      - elk
+
+  logstash:
+    image: logstash:8.12.0
+    container_name: logstash
+    volumes:
+      - .configs/logstash/pipeline:/usr/share/logstash/pipeline
+    ports:
+      - "5044:5044" # для Beats
+      - "5000:5000/tcp" # для TCP input
+      - "5000:5000/udp"
+    environment:
+      - "LS_JAVA_OPTS=-Xms512m -Xmx512m"
+    depends_on:
+      - elasticsearch
+    networks:
+      - elk
+
+  kibana:
+    image: kibana:8.12.0
+    container_name: kibana
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    volumes:
+      - ./configs/kibana/config.yml:/usr/share/kibana/config/config.yml:ro
+    networks:
+      - elk
+
+
+  filebeat:
+    image: elastic/filebeat:8.12.0
+    container_name: filebeat
+    user: root
+    volumes:
+      - ./configs/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - .config/filebeat/logs:/var/log/myapp:ro
+    depends_on:
+      - logstash
+    networks:
+      - elk
+
+networks:
+  elk:
+
+volumes:
+  esdata:
+
 

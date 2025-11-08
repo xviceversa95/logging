@@ -1,4 +1,5 @@
-FROM openjdk:8-jdk-alpine
+FROM openjdk:8u151-jdk-alpine3.7
+
 LABEL authors="Anna"
 
 EXPOSE 8080

@@ -1,0 +1,5 @@
+filebeat.inputs:
+  - type: log
+paths: ["/path/to/logs/app.log"]
+output.logstash:
+hosts: ["localhost:5044"]
